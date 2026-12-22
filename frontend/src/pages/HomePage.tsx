@@ -10,20 +10,20 @@ export function HomePage() {
           <p className="text-sm uppercase tracking-[0.28em] text-copper-300">Jam presencial</p>
           <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">A sala escolhe. O som fica no ambiente.</h1>
           <p className="mt-4 max-w-xl text-white/60">
-            Crie uma sessão, compartilhe o QR Code e deixe os convidados montarem a fila pelo celular. A reprodução
-            acontece só no dispositivo ligado ao sistema de som.
+            Crie uma sessão, compartilhe o QR Code e deixe os convidados adicionarem músicas na fila. A reprodução
+            acontece só no YouTube Music do anfitrião.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
             <Radio className="text-copper-300" />
             <h2 className="mt-3 font-semibold">Anfitrião</h2>
-            <p className="mt-1 text-sm text-white/50">Player oficial do YouTube, volume e controle da fila.</p>
+            <p className="mt-1 text-sm text-white/50">Abre o YouTube Music e controla a fila da sala.</p>
           </Card>
           <Card>
             <Users className="text-copper-300" />
             <h2 className="mt-3 font-semibold">Convidados</h2>
-            <p className="mt-1 text-sm text-white/50">Entram sem conta, pesquisam, adicionam e votam.</p>
+            <p className="mt-1 text-sm text-white/50">Entram sem conta, pesquisam e adicionam músicas na fila.</p>
           </Card>
           <Card>
             <QrCode className="text-copper-300" />

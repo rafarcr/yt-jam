@@ -36,7 +36,75 @@ type YoutubeVideosResponse = {
   error?: { errors?: Array<{ reason?: string }>; message?: string };
 };
 
+const VIDEO_ID = /^[a-zA-Z0-9_-]{11}$/;
+const PLAYLIST_ID = /^[a-zA-Z0-9_-]{10,}$/;
+
+export type YoutubeQueuePlaylist = {
+  videoId: string;
+  playlistId: string | null;
+  musicUrl: string;
+  videoIds: string[];
+};
+
+export function parseTemporaryPlaylistLocation(location: string | null): { videoId: string; playlistId: string } | null {
+  if (!location) return null;
+  try {
+    const url = new URL(location, "https://www.youtube.com");
+    const videoId = url.searchParams.get("v") ?? "";
+    const playlistId = url.searchParams.get("list") ?? "";
+    if (!VIDEO_ID.test(videoId) || !PLAYLIST_ID.test(playlistId)) return null;
+    return { videoId, playlistId };
+  } catch {
+    return null;
+  }
+}
+
 export class YoutubeClient {
+  async resolveQueuePlaylist(videoIds: string[]): Promise<YoutubeQueuePlaylist> {
+    const uniqueIds = [...new Set(videoIds.map((id) => id.trim()).filter((id) => VIDEO_ID.test(id)))].slice(0, 50);
+    if (uniqueIds.length === 0) {
+      throw new ValidationError("Informe ao menos uma música válida para a fila");
+    }
+
+    const firstId = uniqueIds[0]!;
+    if (uniqueIds.length === 1) {
+      return {
+        videoId: firstId,
+        playlistId: null,
+        musicUrl: `https://music.youtube.com/watch?v=${firstId}`,
+        videoIds: uniqueIds,
+      };
+    }
+
+    const cacheKey = `yt:queue-playlist:${uniqueIds.join(",")}`;
+    const cached = await redis.get(cacheKey);
+    if (cached) return JSON.parse(cached) as YoutubeQueuePlaylist;
+
+    const response = await fetch(`https://www.youtube.com/watch_videos?video_ids=${uniqueIds.join(",")}`, {
+      redirect: "manual",
+      headers: { "Accept-Language": "pt-BR,pt;q=0.9" },
+    });
+    const parsed = parseTemporaryPlaylistLocation(response.headers.get("location"));
+    if (!parsed) {
+      logger.warn({ status: response.status }, "youtube_queue_playlist_unresolved");
+      return {
+        videoId: firstId,
+        playlistId: null,
+        musicUrl: `https://music.youtube.com/watch?v=${firstId}`,
+        videoIds: uniqueIds,
+      };
+    }
+
+    const result: YoutubeQueuePlaylist = {
+      videoId: parsed.videoId,
+      playlistId: parsed.playlistId,
+      musicUrl: `https://music.youtube.com/watch?v=${parsed.videoId}&list=${parsed.playlistId}`,
+      videoIds: uniqueIds,
+    };
+    await redis.set(cacheKey, JSON.stringify(result), "EX", 60 * 30);
+    return result;
+  }
+
   async searchMusic(query: string): Promise<YoutubeSearchResult[]> {
     if (!env.YOUTUBE_API_KEY) {
       throw new AppError(

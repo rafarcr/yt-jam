@@ -22,6 +22,10 @@ export const searchSchema = z.object({
   q: z.string().min(1).max(120),
 });
 
+export const queuePlaylistSchema = z.object({
+  ids: z.string().min(11).max(600),
+});
+
 export const addTrackSchema = z.object({
   youtubeVideoId: z.string().regex(/^[a-zA-Z0-9_-]{11}$/),
 });

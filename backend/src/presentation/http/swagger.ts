@@ -36,6 +36,14 @@ export const swaggerDocument = {
         responses: { "200": { description: "Resultados" } },
       },
     },
+    "/youtube/queue-playlist": {
+      get: {
+        summary: "Montar lista temporária da fila para o YouTube Music",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "ids", in: "query", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Lista temporária" } },
+      },
+    },
     "/queue": {
       post: { summary: "Adicionar música à fila", security: [{ bearerAuth: [] }], responses: { "201": { description: "Fila atualizada" } } },
     },

@@ -1,8 +1,6 @@
 # Jam Presencial
 
-Plataforma de reprodução musical colaborativa para encontros presenciais. O anfitrião cria uma sessão, compartilha o QR Code e reproduz as músicas no dispositivo ligado ao som do ambiente. Os convidados entram sem conta, pesquisam no YouTube, adicionam faixas e votam na fila.
-
-A integração usa exclusivamente as APIs oficiais do YouTube: Data API v3 no backend e IFrame Player API no dispositivo do anfitrião. O player permanece visível. Não há extração de áudio, ocultação de anúncios nem alteração do conteúdo audiovisual.
+Plataforma de reprodução musical colaborativa para encontros presenciais. O anfitrião cria uma sessão, compartilha o QR Code e reproduz as músicas no YouTube Music do dispositivo ligado ao som. Os convidados entram sem conta, pesquisam e adicionam faixas na fila.
 
 ## Arquitetura
 
@@ -13,7 +11,7 @@ Navegador (React)  --REST/Socket.IO-->  API Node.js
                                          `-- YouTube Data API v3
 ```
 
-O backend é a fonte de verdade. O frontend do anfitrião é o único que instancia o player. Os demais clientes acompanham `player:state`.
+O backend é a fonte de verdade. Só o anfitrião abre o YouTube Music. A fila da sala vira uma lista temporária e abre no YouTube Music, no computador ou no aplicativo do celular. Os convidados acompanham a faixa atual e adicionam músicas na fila.
 
 Camadas do backend:
 
@@ -106,7 +104,7 @@ npm test
 
 ## Fluxo principal
 
-1. O anfitrião cria a sessão e abre o painel com o player oficial.
+1. O anfitrião cria a sessão e toca a fila no YouTube Music. No celular, ele abre o aplicativo primeiro e depois envia a fila.
 2. Convidados entram pelo QR Code, link ou código.
 3. A pesquisa consulta `search.list` com `type=video`, `videoCategoryId=10` e `videoEmbeddable=true`, depois `videos.list` para a duração.
 4. A fila, os votos e o estado do player sincronizam por Socket.IO.

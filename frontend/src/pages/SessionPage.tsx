@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, LogOut, Settings, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { GuestNowPlaying } from "../components/GuestNowPlaying";
-import { HostPlayer } from "../components/HostPlayer";
+import { HostYoutubeMusic } from "../components/HostYoutubeMusic";
 import { QueueList } from "../components/QueueList";
 import { SearchPanel } from "../components/SearchPanel";
 import { useToast } from "../components/ToastProvider";
@@ -19,16 +19,29 @@ export function SessionPage() {
   const toast = useToast();
   const { auth, snapshot, playback, connected, error, emit } = useSessionRoom();
   const [tab, setTab] = useState<Tab>("fila");
+  const tabReady = useRef(false);
   const isHost = snapshot?.me.role === "HOST";
 
+  useEffect(() => {
+    if (!snapshot || tabReady.current) return;
+    tabReady.current = true;
+    if (snapshot.me.role === "GUEST") setTab("busca");
+  }, [snapshot]);
+
   const tabs = useMemo(() => {
-    const base: Array<{ id: Tab; label: string }> = [
-      { id: "fila", label: "Fila" },
-      { id: "busca", label: "Busca" },
-      { id: "pessoas", label: "Pessoas" },
-      { id: "historico", label: "Histórico" },
-    ];
-    if (isHost) base.push({ id: "ajustes", label: "Ajustes" });
+    const base: Array<{ id: Tab; label: string }> = isHost
+      ? [
+          { id: "fila", label: "Fila" },
+          { id: "busca", label: "Busca" },
+          { id: "pessoas", label: "Pessoas" },
+          { id: "historico", label: "Histórico" },
+          { id: "ajustes", label: "Ajustes" },
+        ]
+      : [
+          { id: "busca", label: "Adicionar" },
+          { id: "fila", label: "Fila" },
+          { id: "pessoas", label: "Pessoas" },
+        ];
     return base;
   }, [isHost]);
 
@@ -105,15 +118,15 @@ export function SessionPage() {
         <div className="space-y-5">
           <Card>
             {isHost ? (
-              <HostPlayer
+              <HostYoutubeMusic
+                token={auth.token}
                 nowPlaying={snapshot.nowPlaying}
+                nextTrack={snapshot.queue[0] ?? null}
+                queue={snapshot.queue}
                 playback={playback}
                 onPlay={() => emit("player:play")}
-                onPause={() => emit("player:pause")}
                 onNext={() => emit("player:next")}
                 onPrevious={() => emit("player:previous")}
-                onState={(patch) => emit("player:state", patch)}
-                onError={(queueItemId, reason) => emit("player:error", { queueItemId, reason })}
               />
             ) : (
               <GuestNowPlaying nowPlaying={snapshot.nowPlaying} playback={playback} />

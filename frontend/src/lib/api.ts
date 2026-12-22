@@ -35,4 +35,10 @@ export const api = {
       {},
       token,
     ),
+  queuePlaylist: (token: string, ids: string[]) =>
+    request<{ videoId: string; playlistId: string | null; musicUrl: string; videoIds: string[] }>(
+      `/api/youtube/queue-playlist?ids=${encodeURIComponent(ids.join(","))}`,
+      {},
+      token,
+    ),
 };

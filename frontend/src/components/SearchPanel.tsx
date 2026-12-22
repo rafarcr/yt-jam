@@ -36,7 +36,7 @@ export function SearchPanel({
         <input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder="Pesquisar músicas no YouTube"
+          placeholder="Pesquisar música para adicionar à fila"
           disabled={disabled}
           className="w-full bg-transparent outline-none placeholder:text-white/30"
         />

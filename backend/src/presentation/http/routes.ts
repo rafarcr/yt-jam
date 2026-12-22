@@ -19,9 +19,11 @@ import {
   createSessionSchema,
   joinSessionSchema,
   reorderSchema,
+  queuePlaylistSchema,
   searchSchema,
   settingsSchema,
 } from "./schemas.js";
+import { assertHost } from "../../domain/permissions.js";
 
 const sessions = new SessionService();
 const queue = new QueueService();
@@ -125,6 +127,22 @@ apiRouter.get(
   asyncHandler(async (req: AuthedRequest, res) => {
     const query = normalizeSearchQuery(String(req.query.q ?? ""));
     res.json({ results: await queue.search(req.sessionToken!, query) });
+  }),
+);
+
+apiRouter.get(
+  "/youtube/queue-playlist",
+  requireToken,
+  searchLimiter,
+  validateQuery(queuePlaylistSchema),
+  asyncHandler(async (req: AuthedRequest, res) => {
+    const actor = await sessions.authenticate(req.sessionToken!);
+    assertHost(actor);
+    const ids = String(req.query.ids ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean);
+    res.json(await youtube.resolveQueuePlaylist(ids));
   }),
 );
 
