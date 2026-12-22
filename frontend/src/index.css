@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(224, 163, 106, 0.12), transparent 50%),
+    radial-gradient(900px 500px at 100% 0%, rgba(120, 90, 180, 0.12), transparent 46%),
+    #07070b;
+  color: #f4efe8;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #1d1d28 25%, #2a2a38 37%, #1d1d28 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s ease infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}

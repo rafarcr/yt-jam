@@ -1,0 +1,21 @@
+services:
+  postgres:
+    ports: !override []
+
+  redis:
+    ports: !override []
+
+  backend:
+    environment:
+      NODE_ENV: production
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-*}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:5173}
+    ports: !override []
+
+  frontend:
+    build:
+      args:
+        VITE_API_URL: ""
+        VITE_SOCKET_URL: ""
+    ports: !override
+      - "5173:80"

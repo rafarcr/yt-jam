@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum QueueMode {
+  FIFO
+  VOTES
+}
+
+enum ParticipantRole {
+  HOST
+  GUEST
+}
+
+enum QueueItemStatus {
+  QUEUED
+  PLAYING
+  PLAYED
+  SKIPPED
+  REMOVED
+  UNAVAILABLE
+}
+
+model Session {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  code         String        @unique
+  passwordHash String?
+  isPublic     Boolean       @default(true)
+  status       SessionStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  settings     SessionSettings?
+  participants Participant[]
+  queueItems   QueueItem[]
+  history      PlaybackHistory[]
+
+  @@index([status])
+}
+
+model SessionSettings {
+  id                         String    @id @default(uuid()) @db.Uuid
+  sessionId                  String    @unique @db.Uuid
+  queueMode                  QueueMode @default(FIFO)
+  maxTracksPerParticipant    Int       @default(5)
+  allowGuestAdd              Boolean   @default(true)
+  allowGuestVote             Boolean   @default(true)
+  allowGuestRemoveOwn        Boolean   @default(true)
+  allowGuestSearch           Boolean   @default(true)
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Participant {
+  id            String          @id @default(uuid()) @db.Uuid
+  sessionId     String          @db.Uuid
+  displayName   String
+  role          ParticipantRole
+  tokenHash     String          @unique
+  isBlocked     Boolean         @default(false)
+  isConnected   Boolean         @default(false)
+  lastSeenAt    DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  session    Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  queueItems QueueItem[]
+  votes      Vote[]
+
+  @@index([sessionId, isBlocked])
+}
+
+model Track {
+  id               String   @id @default(uuid()) @db.Uuid
+  youtubeVideoId   String   @unique
+  title            String
+  channelTitle     String
+  thumbnailUrl     String
+  durationSeconds  Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  queueItems QueueItem[]
+  history    PlaybackHistory[]
+}
+
+model QueueItem {
+  id                     String          @id @default(uuid()) @db.Uuid
+  sessionId              String          @db.Uuid
+  trackId                String          @db.Uuid
+  addedByParticipantId   String          @db.Uuid
+  position               Int
+  voteCount              Int             @default(0)
+  status                 QueueItemStatus @default(QUEUED)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  session   Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  track     Track       @relation(fields: [trackId], references: [id])
+  addedBy   Participant @relation(fields: [addedByParticipantId], references: [id])
+  votes     Vote[]
+
+  @@index([sessionId, status, position])
+  @@index([sessionId, trackId])
+}
+
+model Vote {
+  id            String   @id @default(uuid()) @db.Uuid
+  queueItemId   String   @db.Uuid
+  participantId String   @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  queueItem   QueueItem   @relation(fields: [queueItemId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@unique([queueItemId, participantId])
+}
+
+model PlaybackHistory {
+  id          String    @id @default(uuid()) @db.Uuid
+  sessionId   String    @db.Uuid
+  trackId     String    @db.Uuid
+  queueItemId String?   @db.Uuid
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  track   Track   @relation(fields: [trackId], references: [id])
+
+  @@index([sessionId, startedAt])
+}
